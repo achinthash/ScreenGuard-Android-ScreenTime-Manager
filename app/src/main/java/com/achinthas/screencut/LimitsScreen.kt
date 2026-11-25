@@ -31,6 +31,16 @@ fun LimitsScreen() {
             )
         },
 
+        // floating button for add
+        floatingActionButtonPosition = FabPosition.End,
+        floatingActionButton = {
+            FloatingActionButton(onClick = {}) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Add"
+                )
+            }
+        }
     ) { innerPadding ->
         Column(
             modifier = Modifier
