@@ -131,7 +131,10 @@ fun MainScreen() {
                 )
             }
 
-            composable(Screens.Limits.route) { LimitsScreen() }
+            composable(Screens.Limits.route) { LimitsScreen(
+                onOpenOptionsClick = {
+                    navController.navigate("newLimit")                }
+            ) }
             composable(Screens.Settings.route) { SettingsScreen() }
 
             //
@@ -143,6 +146,16 @@ fun MainScreen() {
                     onBack = { navController.popBackStack() }
                 )
             }
+
+            //
+            composable("newLimit") {
+                NewLimitScreen(
+                    onBackClick = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
         }
 
     }
