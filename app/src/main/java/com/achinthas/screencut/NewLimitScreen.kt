@@ -1,5 +1,6 @@
 package com.achinthas.screencut
 
+import android.widget.Toast
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,14 +32,31 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+
+enum class UsageLimitOption(val title: String) {
+    BLOCK_PERMANENT("Block Permanent"),
+    BLOCK_SCHEDULE("Block on a schedule"),
+    USAGE_LIMIT("Set a Usage Limit"),
+    VARIABLE_SESSION("Enable variable session limit")
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,6 +65,10 @@ fun NewLimitScreen(
     onOpenAppSelector: () -> Unit = {},
     selectedApps: MutableList<InstalledApp>
     ) {
+
+    val context = LocalContext.current
+
+    var selectedOption by remember { mutableStateOf<UsageLimitOption?>(null) }
 
     Scaffold(
         topBar = {
@@ -86,6 +108,85 @@ fun NewLimitScreen(
 
             SelectedAppsCard(onOpenAppSelector, selectedApps)
 
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "Select limit option",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 12.dp),
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.surfaceVariant
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                UsageLimitOption.entries.forEach { option ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant,)
+                            .clickable {
+                                if (selectedApps.isNotEmpty()) {
+                                    selectedOption = option
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        "Please select at least one app first",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
+                            .padding(horizontal = 12.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = option.title,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+
+                        RadioButton(
+                            selected = selectedOption == option,
+                            onClick = { if (selectedApps.isNotEmpty()) {
+                                selectedOption = option
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    "Please select at least one app first",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } })
+                    }
+                }
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 12.dp),
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.surfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            when (selectedOption) {
+                UsageLimitOption.BLOCK_PERMANENT -> Text(text = "BLOCK_PERMANENT")
+
+                UsageLimitOption.BLOCK_SCHEDULE -> Text(text = "BLOCK_SCHEDULE")
+
+                UsageLimitOption.USAGE_LIMIT -> Text(text = "USAGE_LIMIT")
+
+                UsageLimitOption.VARIABLE_SESSION -> Text(text = "VARIABLE_SESSION")
+
+                null -> {
+
+                }
+
+            }
         }
     }
 }
