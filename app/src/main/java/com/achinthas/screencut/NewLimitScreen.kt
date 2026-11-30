@@ -81,6 +81,11 @@ fun NewLimitScreen(
     var usageLimitSelectedDays by remember { mutableStateOf(setOf<String>()) }
     var usageLimitSelectedDuration by remember { mutableStateOf(DurationValue()) }
 
+    // block on variable session // cooldown option
+    var variableSessionSelectedDays by remember { mutableStateOf(setOf<String>()) }
+    var variableSessionDuration by remember { mutableStateOf(DurationValue()) }
+    var variableSessionCooldownDuration by remember { mutableStateOf(DurationValue()) }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -224,7 +229,23 @@ fun NewLimitScreen(
 
                 )
 
-                UsageLimitOption.VARIABLE_SESSION -> Text(text = "VARIABLE_SESSION")
+                UsageLimitOption.VARIABLE_SESSION-> BlockOnVariableSessionView(
+                    selectedDays = variableSessionSelectedDays,
+                    onToggleDay = { day ->
+                        variableSessionSelectedDays = if (day in variableSessionSelectedDays) {
+                            variableSessionSelectedDays - day
+                        } else {
+                            variableSessionSelectedDays + day
+                        }
+                    },
+                    selectedDuration = variableSessionDuration,
+                    onDurationChange = {variableSessionDuration = it},
+
+                    selectedCooldown = variableSessionCooldownDuration,
+                    onCooldownChange = { variableSessionCooldownDuration = it }
+
+
+                )
 
                 null -> {
                     NullableOptionView(
