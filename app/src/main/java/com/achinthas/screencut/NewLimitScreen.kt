@@ -183,10 +183,47 @@ fun NewLimitScreen(
                 UsageLimitOption.VARIABLE_SESSION -> Text(text = "VARIABLE_SESSION")
 
                 null -> {
-
+                    NullableOptionView(
+                         hasApps = selectedApps.isNotEmpty(),
+                     )
                 }
 
             }
+        }
+    }
+}
+
+@Composable
+private fun NullableOptionView(hasApps: Boolean) {
+    val header = if (hasApps) "Choose a limit option" else "Select apps to get started"
+    val description = if (hasApps) {
+        "Pick one of the options above to decide how your selected apps are limited."
+    } else {
+        "Tap \"Select app for limit\" above and choose the apps you want to control. Then pick a limit option."
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(20.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = header,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                lineHeight = 26.sp
+            )
+            Text(
+                text = description,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Normal,
+                lineHeight = 22.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
