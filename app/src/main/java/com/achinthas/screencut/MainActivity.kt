@@ -14,6 +14,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -85,6 +89,9 @@ data class AppDetailRoute(
 fun MainScreen() {
     val navController = rememberNavController()
     val bottomNavItems = listOf(Screens.MyUsage, Screens.Limits, Screens.Settings)
+
+    val selectedApps = remember { mutableStateListOf<InstalledApp>() }
+
     Scaffold(modifier = Modifier.fillMaxSize(),
         bottomBar = {
             NavigationBar() {
@@ -133,7 +140,8 @@ fun MainScreen() {
 
             composable(Screens.Limits.route) { LimitsScreen(
                 onOpenOptionsClick = {
-                    navController.navigate("newLimit")                }
+                    navController.navigate("newLimit")
+                }
             ) }
             composable(Screens.Settings.route) { SettingsScreen() }
 
@@ -152,10 +160,23 @@ fun MainScreen() {
                 NewLimitScreen(
                     onBackClick = {
                         navController.popBackStack()
-                    }
+                    },
+                    onOpenAppSelector ={
+                        navController.navigate("newLimitAppSelector")
+                    },
+                    selectedApps = selectedApps
                 )
             }
 
+            //
+            composable("newLimitAppSelector") {
+                NewLimitAppSelector(
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    selectedApps = selectedApps
+                )
+            }
         }
 
     }
