@@ -50,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import java.time.LocalTime
 
 enum class UsageLimitOption(val title: String) {
     BLOCK_PERMANENT("Block Permanent"),
@@ -69,6 +70,13 @@ fun NewLimitScreen(
     val context = LocalContext.current
 
     var selectedOption by remember { mutableStateOf<UsageLimitOption?>(null) }
+
+    // block on schedule
+    var scheduleSelectedDays by remember { mutableStateOf(setOf<String>()) }
+    var scheduleIsAllDayEnabled by remember { mutableStateOf(false) }
+    var scheduleSelectedStartTime by remember { mutableStateOf(LocalTime.of(8,30))}
+    var scheduleSelectedEndTime by remember { mutableStateOf(LocalTime.of(20, 30)) }
+
 
     Scaffold(
         topBar = {
@@ -178,7 +186,26 @@ fun NewLimitScreen(
                     selectedApps = selectedApps
                 )
 
-                UsageLimitOption.BLOCK_SCHEDULE -> Text(text = "BLOCK_SCHEDULE")
+                UsageLimitOption.BLOCK_SCHEDULE -> BlockOnScheduleView(
+
+                    selectedDays = scheduleSelectedDays,
+                    onToggleDay = { day ->
+                        scheduleSelectedDays = if (day in scheduleSelectedDays) {
+                            scheduleSelectedDays - day
+                        } else {
+                            scheduleSelectedDays + day
+                        }
+                    },
+
+                    allDayEnabledChecked = scheduleIsAllDayEnabled,
+                    onAllDayEnabledCheckedChange = {scheduleIsAllDayEnabled = it},
+
+                    selectedStartTime = scheduleSelectedStartTime,
+                    onStartTimeChange = { pickedTime -> scheduleSelectedStartTime = pickedTime },
+
+                    selectedEndTime = scheduleSelectedEndTime,
+                    onEndTimeChange = { pickedTime -> scheduleSelectedEndTime = pickedTime}
+                )
 
                 UsageLimitOption.USAGE_LIMIT -> Text(text = "USAGE_LIMIT")
 
