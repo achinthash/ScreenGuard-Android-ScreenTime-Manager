@@ -77,6 +77,9 @@ fun NewLimitScreen(
     var scheduleSelectedStartTime by remember { mutableStateOf(LocalTime.of(8,30))}
     var scheduleSelectedEndTime by remember { mutableStateOf(LocalTime.of(20, 30)) }
 
+    // block on usage limit
+    var usageLimitSelectedDays by remember { mutableStateOf(setOf<String>()) }
+    var usageLimitSelectedDuration by remember { mutableStateOf(DurationValue()) }
 
     Scaffold(
         topBar = {
@@ -207,7 +210,19 @@ fun NewLimitScreen(
                     onEndTimeChange = { pickedTime -> scheduleSelectedEndTime = pickedTime}
                 )
 
-                UsageLimitOption.USAGE_LIMIT -> Text(text = "USAGE_LIMIT")
+                UsageLimitOption.USAGE_LIMIT -> BlockOnUsageLimitView(
+                    selectedDays = usageLimitSelectedDays,
+                    onToggleDay = { day ->
+                        usageLimitSelectedDays = if (day in usageLimitSelectedDays) {
+                            usageLimitSelectedDays - day
+                        } else {
+                            usageLimitSelectedDays + day
+                        }
+                    },
+                    selectedDuration = usageLimitSelectedDuration,
+                    onDurationChange = {usageLimitSelectedDuration = it}
+
+                )
 
                 UsageLimitOption.VARIABLE_SESSION -> Text(text = "VARIABLE_SESSION")
 
