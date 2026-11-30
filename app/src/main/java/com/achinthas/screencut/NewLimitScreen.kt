@@ -174,7 +174,9 @@ fun NewLimitScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             when (selectedOption) {
-                UsageLimitOption.BLOCK_PERMANENT -> Text(text = "BLOCK_PERMANENT")
+                UsageLimitOption.BLOCK_PERMANENT -> BlockOnPermanentView(
+                    selectedApps = selectedApps
+                )
 
                 UsageLimitOption.BLOCK_SCHEDULE -> Text(text = "BLOCK_SCHEDULE")
 
