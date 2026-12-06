@@ -39,6 +39,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.Button
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -48,10 +49,13 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import java.time.LocalTime
-
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 enum class UsageLimitOption(val title: String) {
     BLOCK_PERMANENT("Block Permanent"),
     BLOCK_SCHEDULE("Block on a schedule"),
@@ -68,6 +72,7 @@ fun NewLimitScreen(
     ) {
 
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     var selectedOption by remember { mutableStateOf<UsageLimitOption?>(null) }
 
@@ -85,6 +90,28 @@ fun NewLimitScreen(
     var variableSessionSelectedDays by remember { mutableStateOf(setOf<String>()) }
     var variableSessionDuration by remember { mutableStateOf(DurationValue()) }
     var variableSessionCooldownDuration by remember { mutableStateOf(DurationValue()) }
+
+    val database = ApplicationDatabase.getDatabase(context)
+    val appLimitDao = database.appLimitDao()
+
+    val isFormValid = selectedApps.isNotEmpty() && when (selectedOption) {
+        UsageLimitOption.BLOCK_PERMANENT -> true
+
+        UsageLimitOption.BLOCK_SCHEDULE ->
+            scheduleSelectedDays.isNotEmpty() &&
+                    (scheduleIsAllDayEnabled || scheduleSelectedStartTime != scheduleSelectedEndTime)
+
+        UsageLimitOption.USAGE_LIMIT ->
+            usageLimitSelectedDays.isNotEmpty() &&
+                    usageLimitSelectedDuration.toMillis() > 0
+
+        UsageLimitOption.VARIABLE_SESSION ->
+            variableSessionSelectedDays.isNotEmpty() &&
+                    variableSessionDuration.toMillis() > 0 &&
+                    variableSessionCooldownDuration.toMillis() > 0
+
+        null -> false
+    }
 
     Scaffold(
         topBar = {
@@ -110,6 +137,83 @@ fun NewLimitScreen(
                     }
                 }
             )
+        },
+        bottomBar = {
+            Button(
+                onClick = {
+
+                    val option = selectedOption ?: return@Button
+                    val apps = selectedApps.toList()
+
+                    scope.launch{
+
+                        val entities = apps.map { app ->
+
+                            when (option) {
+
+                                UsageLimitOption.BLOCK_PERMANENT -> AppLimitEntity(
+                                    packageName = app.packageName,
+                                    limitType = LimitType.BLOCK_PERMANENT,
+                                   // dayOfWeek = 127 // optional
+                                )
+
+                                UsageLimitOption.BLOCK_SCHEDULE -> AppLimitEntity(
+                                    packageName = app.packageName,
+
+                                    limitType = LimitType.BLOCK_SCHEDULE,
+
+                                    dayOfWeek = daysMask(scheduleSelectedDays),
+
+                                    startTime = if (scheduleIsAllDayEnabled) 0L
+                                    else scheduleSelectedStartTime.toMillis(),
+
+                                    endTime = if (scheduleIsAllDayEnabled) 86_400_000L
+                                    else scheduleSelectedEndTime.toMillis(),
+
+                                    )
+
+                                UsageLimitOption.USAGE_LIMIT -> AppLimitEntity(
+                                    packageName = app.packageName,
+
+                                    limitType = LimitType.USAGE_LIMIT,
+
+                                    dayOfWeek = daysMask(usageLimitSelectedDays),
+
+                                    dailyQuotaMs = usageLimitSelectedDuration.toMillis()
+                                )
+
+                                UsageLimitOption.VARIABLE_SESSION -> AppLimitEntity(
+                                    packageName = app.packageName,
+
+                                    limitType = LimitType.VARIABLE_SESSION,
+
+                                    dayOfWeek = daysMask(variableSessionSelectedDays),
+
+                                    maxUsageWindowMs = variableSessionDuration.toMillis(),
+
+                                    cooldownDurationMs = variableSessionCooldownDuration.toMillis()
+                                )
+                            }
+                        }
+
+                        withContext(Dispatchers.IO) {
+                            appLimitDao.saveOrUpdateAppLimits(entities)
+                        }
+
+                        Toast.makeText(context, "Limit saved", Toast.LENGTH_SHORT).show()
+                    }
+
+                    selectedApps.clear()
+                    onBackClick()
+                },
+                enabled = isFormValid,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(6.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text(text = "Save")
+            }
         }
     ) { innerPadding ->
 
@@ -256,6 +360,32 @@ fun NewLimitScreen(
             }
         }
     }
+}
+
+
+fun LocalTime.toMillis(): Long {
+    return this.toSecondOfDay() * 1000L
+}
+
+fun Long.toLocalTime(): LocalTime {
+    return LocalTime.ofSecondOfDay(this / 1000)
+}
+
+fun DurationValue.toMillis(): Long {
+    return (hours * 3_600_000L) + (minutes * 60_000L) + (seconds * 1_000L)
+}
+
+fun daysMask(selectedDays: Set<String>): Int {
+    val dayBits = mapOf(
+        "Mo" to 1,
+        "Tu" to 2,
+        "We" to 4,
+        "Th" to 8,
+        "Fr" to 16,
+        "Sa" to 32,
+        "Su" to 64
+    )
+    return selectedDays.sumOf { dayBits[it] ?: 0 }
 }
 
 @Composable
