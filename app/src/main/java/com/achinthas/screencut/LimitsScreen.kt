@@ -1,4 +1,4 @@
-package com.achinthas.screenguard
+package com.achinthas.screencut
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
