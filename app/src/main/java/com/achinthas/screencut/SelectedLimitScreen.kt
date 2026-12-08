@@ -97,6 +97,10 @@ fun SelectedLimitScreen(
     var usageLimitSelectedDays by remember { mutableStateOf(setOf<String>()) }
     var usageLimitSelectedDuration by remember { mutableStateOf(DurationValue()) }
 
+    // block on variable session // cooldown option
+    var variableSessionSelectedDays by remember { mutableStateOf(setOf<String>()) }
+    var variableSessionDuration by remember { mutableStateOf(DurationValue()) }
+    var variableSessionCooldownDuration by remember { mutableStateOf(DurationValue()) }
 
     LaunchedEffect(limitId) {
         isLoading = true
@@ -120,6 +124,9 @@ fun SelectedLimitScreen(
             usageLimitSelectedDays = decodeDayMaskToLabels(loaded.dayOfWeek)
             usageLimitSelectedDuration = (loaded.dailyQuotaMs ?: 0L).toDurationValue()
 
+            variableSessionSelectedDays = decodeDayMaskToLabels(loaded.dayOfWeek)
+            variableSessionDuration = (loaded.maxUsageWindowMs ?: 0L).toDurationValue()
+            variableSessionCooldownDuration = (loaded.cooldownDurationMs ?: 0L).toDurationValue()
 
         }
         isLoading = false
@@ -213,7 +220,9 @@ fun SelectedLimitScreen(
                                 id = current.id,
                                 packageName = current.packageName,
                                 limitType = type,
-
+                                dayOfWeek = daysMask(usageLimitSelectedDays),
+                                maxUsageWindowMs = variableSessionDuration.toMillis(),
+                                cooldownDurationMs = variableSessionCooldownDuration.toMillis()
                             )
                         }
 
@@ -368,9 +377,22 @@ fun SelectedLimitScreen(
                 }
 
                 LimitType.VARIABLE_SESSION -> {
-                    Text(
-                        text = "VARIABLE_SESSION",
-                        style = MaterialTheme.typography.bodyMedium
+                    BlockOnVariableSessionView(
+                        selectedDays = variableSessionSelectedDays,
+                        onToggleDay = { day ->
+                            variableSessionSelectedDays = if (day in variableSessionSelectedDays) {
+                                variableSessionSelectedDays - day
+                            } else {
+                                variableSessionSelectedDays + day
+                            }
+                        },
+                        selectedDuration = variableSessionDuration,
+                        onDurationChange = {variableSessionDuration = it},
+
+                        selectedCooldown = variableSessionCooldownDuration,
+                        onCooldownChange = { variableSessionCooldownDuration = it }
+
+
                     )
                 }
 
