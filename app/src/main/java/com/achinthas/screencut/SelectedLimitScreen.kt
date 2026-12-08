@@ -132,6 +132,24 @@ fun SelectedLimitScreen(
         isLoading = false
     }
 
+    val isFormValid = when (selectedLimitType) {
+        LimitType.BLOCK_PERMANENT  -> true
+
+        LimitType.BLOCK_SCHEDULE ->
+            scheduleSelectedDays.isNotEmpty() &&
+                    (scheduleIsAllDayEnabled || scheduleSelectedStartTime != scheduleSelectedEndTime)
+
+        LimitType.USAGE_LIMIT ->
+            usageLimitSelectedDays.isNotEmpty() &&
+                    usageLimitSelectedDuration.toMillis() > 0
+
+        LimitType.VARIABLE_SESSION ->
+            variableSessionSelectedDays.isNotEmpty() &&
+                    variableSessionDuration.toMillis() > 0 &&
+                    variableSessionCooldownDuration.toMillis() > 0
+
+        null -> false
+    }
     val packageName = limitData?.packageName.orEmpty()
 
     val appInfo = remember(packageName) {
@@ -244,7 +262,8 @@ fun SelectedLimitScreen(
                         onBack()
 
                     }
-                }
+                },
+                saveEnabled = isFormValid
             )
         }
     ) { innerPadding ->
@@ -453,7 +472,7 @@ fun BottomSaveCancelBar(
     onCancel: () -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
-    saveEnabled: Boolean = true
+    saveEnabled: Boolean
 ){
 
     Surface(
