@@ -124,8 +124,11 @@ fun LimitsScreen(
                             AppLimitItem(
                                 limit = limit,
 
-                                onClick = {  },
-                                onToggleEnabled = {
+                                onClick = {   },
+                                onToggleEnabled = { enabled ->
+                                    scope.launch {
+                                        appLimitDao.updateLimit(limit.copy(isEnabled = enabled))
+                                    }
                                 }
                             )
                         }

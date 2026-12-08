@@ -48,4 +48,7 @@ interface AppLimitDao {
     @Query("SELECT * FROM app_limits ORDER BY id DESC")
     fun getAllLimits(): Flow<List<AppLimitEntity>>
 
+    @Update
+    suspend fun updateLimit(limit: AppLimitEntity)
+
 }
