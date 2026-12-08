@@ -32,13 +32,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -167,7 +164,7 @@ fun NewLimitScreen(
                                     startTime = if (scheduleIsAllDayEnabled) 0L
                                     else scheduleSelectedStartTime.toMillis(),
 
-                                    endTime = if (scheduleIsAllDayEnabled) 86_400_000L
+                                    endTime = if (scheduleIsAllDayEnabled) ALL_DAY_END_MS
                                     else scheduleSelectedEndTime.toMillis(),
 
                                     )
@@ -248,7 +245,7 @@ fun NewLimitScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant,)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                             .clickable {
                                 if (selectedApps.isNotEmpty()) {
                                     selectedOption = option
@@ -362,30 +359,8 @@ fun NewLimitScreen(
     }
 }
 
-
-fun LocalTime.toMillis(): Long {
-    return this.toSecondOfDay() * 1000L
-}
-
-fun Long.toLocalTime(): LocalTime {
-    return LocalTime.ofSecondOfDay(this / 1000)
-}
-
 fun DurationValue.toMillis(): Long {
     return (hours * 3_600_000L) + (minutes * 60_000L) + (seconds * 1_000L)
-}
-
-fun daysMask(selectedDays: Set<String>): Int {
-    val dayBits = mapOf(
-        "Mo" to 1,
-        "Tu" to 2,
-        "We" to 4,
-        "Th" to 8,
-        "Fr" to 16,
-        "Sa" to 32,
-        "Su" to 64
-    )
-    return selectedDays.sumOf { dayBits[it] ?: 0 }
 }
 
 @Composable
