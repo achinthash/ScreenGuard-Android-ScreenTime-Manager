@@ -24,7 +24,7 @@ abstract class ApplicationDatabase: RoomDatabase() {
     abstract fun appLimitDao() : AppLimitDao
     companion object {
 
-        const val DATABASE_NAME = "screencut_database"
+        const val DATABASE_NAME = "screencut_databasemy123"
         @Volatile
         private var INSTANCE: ApplicationDatabase? = null
 

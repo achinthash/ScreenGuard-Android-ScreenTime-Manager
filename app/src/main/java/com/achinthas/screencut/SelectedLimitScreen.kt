@@ -141,6 +141,16 @@ fun SelectedLimitScreen(
                 },
 
             )
+        },
+        bottomBar = {
+            BottomSaveCancelBar(
+                onCancel = {
+                    onBack()
+                },
+                onSave = {
+
+                }
+            )
         }
     ) { innerPadding ->
         Column(
@@ -296,3 +306,45 @@ private fun AppLimitIcon(
 
 private fun UsageLimitOption.toLimitType(): LimitType =
     LimitType.valueOf(name)
+
+
+@Composable
+fun BottomSaveCancelBar(
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+    saveEnabled: Boolean = true
+){
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        tonalElevation = 3.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onCancel) {
+                Text(text = "Cancel",
+                    style = MaterialTheme.typography.labelLarge)
+            }
+
+            Button(
+                onClick = onSave,
+                enabled = saveEnabled,
+                shape = CircleShape,
+                contentPadding = PaddingValues( horizontal = 28.dp, vertical = 12.dp),
+
+                ){
+                Text(
+                    text = "Save",
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        }
+    }
+}
