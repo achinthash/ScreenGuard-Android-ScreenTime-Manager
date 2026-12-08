@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalTime
 
@@ -149,6 +150,57 @@ fun SelectedLimitScreen(
                 },
                 onSave = {
 
+                    val current = limitData ?: return@BottomSaveCancelBar
+                    val type = selectedLimitType ?: return@BottomSaveCancelBar
+
+                    scope.launch{
+                        val updated = when (type) {
+                            LimitType.BLOCK_PERMANENT -> AppLimitEntity(
+                                id = current.id,
+                                packageName = current.packageName,
+                                limitType = type
+                            )
+
+                            LimitType.BLOCK_SCHEDULE -> AppLimitEntity(
+                                id = current.id,
+                                packageName = current.packageName,
+                                limitType = type,
+
+                            )
+
+                            LimitType.USAGE_LIMIT -> AppLimitEntity(
+                                id = current.id,
+                                packageName = current.packageName,
+                                limitType = type,
+
+                            )
+
+                            LimitType.VARIABLE_SESSION -> AppLimitEntity(
+                                id = current.id,
+                                packageName = current.packageName,
+                                limitType = type,
+
+                            )
+                        }
+
+                        val existing = withContext(Dispatchers.IO) {
+                            appLimitDao.findExistingLimit(current.packageName, type)
+                        }
+
+                        if (existing != null && existing.id != current.id) {
+                            Toast.makeText(
+                                context,
+                                "You already have same usage limit",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            return@launch
+                        }
+
+                        withContext(Dispatchers.IO) { appLimitDao.updateLimit(updated) }
+                        Toast.makeText(context, "Limit updated", Toast.LENGTH_SHORT).show()
+                        onBack()
+
+                    }
                 }
             )
         }
@@ -237,10 +289,7 @@ fun SelectedLimitScreen(
 
             when (selectedLimitType) {
                 LimitType.BLOCK_PERMANENT -> {
-                    Text(
-                        text = "BLOCK_PERMANENT",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    EditBlockOnPermanentView(appName = appName)
                 }
 
                 LimitType.BLOCK_SCHEDULE -> {
