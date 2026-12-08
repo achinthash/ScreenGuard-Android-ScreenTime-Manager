@@ -51,4 +51,7 @@ interface AppLimitDao {
     @Update
     suspend fun updateLimit(limit: AppLimitEntity)
 
+    @Query("SELECT * FROM app_limits WHERE id = :id")
+    suspend fun getSelectedLimit(id: Long): AppLimitEntity?
+
 }
