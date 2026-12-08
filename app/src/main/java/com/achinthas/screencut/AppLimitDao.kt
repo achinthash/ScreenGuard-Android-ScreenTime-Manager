@@ -54,4 +54,7 @@ interface AppLimitDao {
     @Query("SELECT * FROM app_limits WHERE id = :id")
     suspend fun getSelectedLimit(id: Long): AppLimitEntity?
 
+    @Query("DELETE FROM app_limits WHERE id = :id")
+    suspend fun deleteById(id: Long?)
+
 }

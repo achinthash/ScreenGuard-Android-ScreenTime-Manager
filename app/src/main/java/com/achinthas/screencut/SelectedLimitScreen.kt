@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
@@ -101,6 +102,8 @@ fun SelectedLimitScreen(
     var variableSessionSelectedDays by remember { mutableStateOf(setOf<String>()) }
     var variableSessionDuration by remember { mutableStateOf(DurationValue()) }
     var variableSessionCooldownDuration by remember { mutableStateOf(DurationValue()) }
+
+    var showDeleteDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(limitId) {
         isLoading = true
@@ -192,7 +195,18 @@ fun SelectedLimitScreen(
                         )
                     }
                 },
-
+                actions = {
+                    TextButton(
+                        onClick = { showDeleteDialog = true },
+                        enabled = limitData != null
+                    ) {
+                        Text(
+                            text = "Delete",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
             )
         },
         bottomBar = {
@@ -425,6 +439,39 @@ fun SelectedLimitScreen(
 
 
         }
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Delete limit?") },
+            text = {
+                Text("This will remove the limit for $appName. This can't be undone.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                        val id = limitData?.id ?: return@TextButton
+
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                appLimitDao.deleteById(id)
+                            }
+                            Toast.makeText(context, "Limit deleted", Toast.LENGTH_SHORT).show()
+                            onBack()
+                        }
+                    }
+                ) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 
