@@ -172,6 +172,97 @@ fun SelectedLimitScreen(
                     style = MaterialTheme.typography.bodyLarge
                 )
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "Limit options",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 12.dp),
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.surfaceVariant
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                UsageLimitOption.entries.forEach { option ->
+                    val optionLimitType = option.toLimitType()
+                    val isSelected = selectedLimitType == optionLimitType
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { selectedLimitType = optionLimitType }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = option.title,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        RadioButton(
+                            selected = isSelected,
+                            onClick = { selectedLimitType = optionLimitType }
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 12.dp),
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.surfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            when (selectedLimitType) {
+                LimitType.BLOCK_PERMANENT -> {
+                    Text(
+                        text = "BLOCK_PERMANENT",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                LimitType.BLOCK_SCHEDULE -> {
+                    Text(
+                        text = "BLOCK_SCHEDULE",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                LimitType.USAGE_LIMIT -> {
+                    Text(
+                        text = "USAGE_LIMIT",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                LimitType.VARIABLE_SESSION -> {
+                    Text(
+                        text = "VARIABLE_SESSION",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                null -> {
+                    Text(
+                        text = "Select a limit type",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+
+
         }
     }
 }
@@ -202,3 +293,6 @@ private fun AppLimitIcon(
         }
     }
 }
+
+private fun UsageLimitOption.toLimitType(): LimitType =
+    LimitType.valueOf(name)
