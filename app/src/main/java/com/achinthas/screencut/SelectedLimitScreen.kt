@@ -87,6 +87,12 @@ fun SelectedLimitScreen(
     var selectedLimitType by remember { mutableStateOf<LimitType?>(null) }
     var isLoading by remember { mutableStateOf(true) }
 
+    // block on schedule
+    var scheduleSelectedDays by remember { mutableStateOf(setOf<String>()) }
+    var scheduleIsAllDayEnabled by remember { mutableStateOf(false) }
+    var scheduleSelectedStartTime by remember { mutableStateOf(LocalTime.of(8,30))}
+    var scheduleSelectedEndTime by remember { mutableStateOf(LocalTime.of(20, 30)) }
+
     LaunchedEffect(limitId) {
         isLoading = true
         val loaded = withContext(Dispatchers.IO) {
@@ -95,6 +101,18 @@ fun SelectedLimitScreen(
         limitData = loaded
         selectedLimitType = loaded?.limitType
 
+        if (loaded != null) {
+
+            val rawStart = loaded.startTime ?: 0L
+            val rawEnd = loaded.endTime ?: ALL_DAY_END_MS
+            val isAllDay = rawStart == 0L && rawEnd == ALL_DAY_END_MS
+
+            scheduleSelectedDays = decodeDayMaskToLabels(loaded.dayOfWeek)
+            scheduleIsAllDayEnabled = isAllDay
+            scheduleSelectedStartTime = if (isAllDay) LocalTime.MIDNIGHT else rawStart.toLocalTime()
+            scheduleSelectedEndTime = if (isAllDay) LocalTime.of(23, 59) else rawEnd.toLocalTime()
+
+        }
         isLoading = false
     }
 
@@ -165,7 +183,13 @@ fun SelectedLimitScreen(
                                 id = current.id,
                                 packageName = current.packageName,
                                 limitType = type,
+                                dayOfWeek = daysMask(scheduleSelectedDays),
 
+                                startTime = if (scheduleIsAllDayEnabled) 0L
+                                else scheduleSelectedStartTime.toMillis(),
+
+                                endTime = if (scheduleIsAllDayEnabled) ALL_DAY_END_MS
+                                else scheduleSelectedEndTime.toMillis(),
                             )
 
                             LimitType.USAGE_LIMIT -> AppLimitEntity(
@@ -293,9 +317,27 @@ fun SelectedLimitScreen(
                 }
 
                 LimitType.BLOCK_SCHEDULE -> {
-                    Text(
-                        text = "BLOCK_SCHEDULE",
-                        style = MaterialTheme.typography.bodyMedium
+                    BlockOnScheduleView(
+                        selectedDays = scheduleSelectedDays,
+                        onToggleDay = { day ->
+                            scheduleSelectedDays = if (day in scheduleSelectedDays) {
+                                scheduleSelectedDays - day
+                            } else {
+                                scheduleSelectedDays + day
+                            }
+                        },
+                        allDayEnabledChecked = scheduleIsAllDayEnabled,
+                        onAllDayEnabledCheckedChange = { enabled ->
+                            scheduleIsAllDayEnabled = enabled
+                            if (enabled) {
+                                scheduleSelectedStartTime = LocalTime.MIDNIGHT
+                                scheduleSelectedEndTime = LocalTime.of(23, 59)
+                            }
+                        },
+                        selectedStartTime = scheduleSelectedStartTime,
+                        onStartTimeChange = { scheduleSelectedStartTime = it },
+                        selectedEndTime = scheduleSelectedEndTime,
+                        onEndTimeChange = { scheduleSelectedEndTime = it }
                     )
                 }
 
