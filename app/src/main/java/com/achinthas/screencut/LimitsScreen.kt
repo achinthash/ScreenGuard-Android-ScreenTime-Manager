@@ -53,7 +53,8 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LimitsScreen(
-    onOpenNewLimitClick: () -> Unit
+    onOpenNewLimitClick: () -> Unit,
+    onLimitClick: (AppLimitEntity) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -124,7 +125,7 @@ fun LimitsScreen(
                             AppLimitItem(
                                 limit = limit,
 
-                                onClick = {   },
+                                onClick = { onLimitClick(limit)  },
                                 onToggleEnabled = { enabled ->
                                     scope.launch {
                                         appLimitDao.updateLimit(limit.copy(isEnabled = enabled))

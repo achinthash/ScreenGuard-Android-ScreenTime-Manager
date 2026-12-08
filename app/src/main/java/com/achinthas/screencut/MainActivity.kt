@@ -77,7 +77,8 @@ data class AppDetailRoute(
     val date: String
 )
 
-
+@Serializable
+data class LimitDetailRoute(val limitId: Long)
 @Composable
 fun MainScreen() {
     val navController = rememberNavController()
@@ -134,6 +135,9 @@ fun MainScreen() {
             composable(Screens.Limits.route) { LimitsScreen(
                 onOpenNewLimitClick = {
                     navController.navigate("newLimit")
+                },
+                onLimitClick = { selectedLimit ->
+                    navController.navigate(LimitDetailRoute(limitId = selectedLimit.id))
                 }
             ) }
             composable(Screens.Settings.route) { SettingsScreen() }
@@ -145,6 +149,15 @@ fun MainScreen() {
                     packageName = args.packageName,
                     dateStr = args.date,
                     onBack = { navController.popBackStack() }
+                )
+            }
+
+            //
+            composable<LimitDetailRoute> { backStackEntry ->
+                val route: LimitDetailRoute = backStackEntry.toRoute()
+                SelectedLimitScreen(
+                    limitId = route.limitId,
+                    onBack = {navController.popBackStack()}
                 )
             }
 
