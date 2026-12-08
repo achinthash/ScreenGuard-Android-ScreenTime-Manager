@@ -93,6 +93,11 @@ fun SelectedLimitScreen(
     var scheduleSelectedStartTime by remember { mutableStateOf(LocalTime.of(8,30))}
     var scheduleSelectedEndTime by remember { mutableStateOf(LocalTime.of(20, 30)) }
 
+    // block on usage limit
+    var usageLimitSelectedDays by remember { mutableStateOf(setOf<String>()) }
+    var usageLimitSelectedDuration by remember { mutableStateOf(DurationValue()) }
+
+
     LaunchedEffect(limitId) {
         isLoading = true
         val loaded = withContext(Dispatchers.IO) {
@@ -111,6 +116,10 @@ fun SelectedLimitScreen(
             scheduleIsAllDayEnabled = isAllDay
             scheduleSelectedStartTime = if (isAllDay) LocalTime.MIDNIGHT else rawStart.toLocalTime()
             scheduleSelectedEndTime = if (isAllDay) LocalTime.of(23, 59) else rawEnd.toLocalTime()
+
+            usageLimitSelectedDays = decodeDayMaskToLabels(loaded.dayOfWeek)
+            usageLimitSelectedDuration = (loaded.dailyQuotaMs ?: 0L).toDurationValue()
+
 
         }
         isLoading = false
@@ -184,7 +193,6 @@ fun SelectedLimitScreen(
                                 packageName = current.packageName,
                                 limitType = type,
                                 dayOfWeek = daysMask(scheduleSelectedDays),
-
                                 startTime = if (scheduleIsAllDayEnabled) 0L
                                 else scheduleSelectedStartTime.toMillis(),
 
@@ -196,6 +204,8 @@ fun SelectedLimitScreen(
                                 id = current.id,
                                 packageName = current.packageName,
                                 limitType = type,
+                                dayOfWeek = daysMask(usageLimitSelectedDays),
+                                dailyQuotaMs = usageLimitSelectedDuration.toMillis()
 
                             )
 
@@ -342,9 +352,18 @@ fun SelectedLimitScreen(
                 }
 
                 LimitType.USAGE_LIMIT -> {
-                    Text(
-                        text = "USAGE_LIMIT",
-                        style = MaterialTheme.typography.bodyMedium
+                    BlockOnUsageLimitView(
+                        selectedDays = usageLimitSelectedDays,
+                        onToggleDay = { day ->
+                            usageLimitSelectedDays = if (day in usageLimitSelectedDays) {
+                                usageLimitSelectedDays - day
+                            } else {
+                                usageLimitSelectedDays + day
+                            }
+                        },
+                        selectedDuration = usageLimitSelectedDuration,
+                        onDurationChange = {usageLimitSelectedDuration = it}
+
                     )
                 }
 
@@ -398,6 +417,14 @@ private fun AppLimitIcon(
 private fun UsageLimitOption.toLimitType(): LimitType =
     LimitType.valueOf(name)
 
+fun Long.toDurationValue(): DurationValue {
+    val totalSeconds = this / 1_000L
+    return DurationValue(
+        hours = (totalSeconds / 3_600L).toInt(),
+        minutes = ((totalSeconds % 3_600L) / 60L).toInt(),
+        seconds = (totalSeconds % 60L).toInt()
+    )
+}
 
 @Composable
 fun BottomSaveCancelBar(
