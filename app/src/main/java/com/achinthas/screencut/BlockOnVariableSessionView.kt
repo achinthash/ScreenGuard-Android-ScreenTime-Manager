@@ -49,8 +49,7 @@ fun BlockOnVariableSessionView(
 
     val hasSelectedDays = selectedDays.isNotEmpty()
     // duration
-    val hasSessionLimit = selectedDuration.hours > 0 || selectedDuration.minutes > 0
-
+    val hasSessionLimit = selectedDuration.hours > 0 || selectedDuration.minutes > 0 || selectedDuration.seconds > 0
     val canEditDuration = hasSelectedDays
     val canEditCooldown = hasSelectedDays && hasSessionLimit
 
