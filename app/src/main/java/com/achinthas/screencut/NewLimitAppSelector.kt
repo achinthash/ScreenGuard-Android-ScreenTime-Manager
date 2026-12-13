@@ -51,7 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
+import android.content.Intent
+import android.content.pm.ResolveInfo
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewLimitAppSelector(
@@ -268,18 +269,32 @@ fun getInstalledApps(
 ): List<InstalledApp> {
     val pm = context.packageManager
 
-    val apps: List<ApplicationInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
-    } else {
-        @Suppress("DEPRECATION")
-        pm.getInstalledApplications(0)
+    val launcherIntent = Intent(Intent.ACTION_MAIN).apply {
+        addCategory(Intent.CATEGORY_LAUNCHER)
     }
 
-    return apps
-        .filter { appInfo ->
-            val isSystemApp = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-            includeSystemApps || !isSystemApp
+    val resolveInfos: List<ResolveInfo> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.queryIntentActivities(
+                launcherIntent,
+                PackageManager.ResolveInfoFlags.of(0L)
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            pm.queryIntentActivities(launcherIntent, 0)
         }
+
+    return resolveInfos
+        .map { it.activityInfo.applicationInfo }
+        .distinctBy { it.packageName }
+        .filter { appInfo ->
+            if (includeSystemApps) return@filter true
+            val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+            val isUpdatedSystem = (appInfo.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
+            // keep user apps, plus preinstalled apps that the user can launch
+            !isSystem || isUpdatedSystem || true
+        }
+        .filter { it.packageName != context.packageName } // hide my own app
         .map { appInfo ->
             InstalledApp(
                 name = appInfo.loadLabel(pm).toString(),
