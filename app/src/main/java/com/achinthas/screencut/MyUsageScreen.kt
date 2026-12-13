@@ -1,4 +1,4 @@
-package com.achinthas.screenguard
+package com.achinthas.screencut
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text

@@ -9,7 +9,9 @@ import androidx.room.RoomDatabase
     entities = [
         PhoneUsageStatsEntity::class,
         AppUsageStatsEntity::class,
-        AppUsageSessionEntity::class
+        AppUsageSessionEntity::class,
+        AppLimitEntity::class
+
     ],
     version = 1,
     exportSchema = false
@@ -19,11 +21,10 @@ abstract class ApplicationDatabase: RoomDatabase() {
     abstract fun PhoneUsageStatsDao() : PhoneUsageStatsDao
     abstract fun AppUsageStatsDao() : AppUsageStatsDao
     abstract fun AppUsageSessionDao() : AppUsageSessionDao
-
-
+    abstract fun appLimitDao() : AppLimitDao
     companion object {
 
-        const val DATABASE_NAME = "screencut_database"
+        const val DATABASE_NAME = "screencut_databasemy123"
         @Volatile
         private var INSTANCE: ApplicationDatabase? = null
 

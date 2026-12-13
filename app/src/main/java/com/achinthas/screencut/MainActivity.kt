@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -14,8 +13,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -29,9 +29,6 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.achinthas.screencut.ui.theme.ScreenCutTheme
-import com.achinthas.screenguard.LimitsScreen
-import com.achinthas.screenguard.MyUsageScreen
-import com.achinthas.screenguard.SettingsScreen
 import kotlinx.serialization.Serializable
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
@@ -80,11 +77,15 @@ data class AppDetailRoute(
     val date: String
 )
 
-
+@Serializable
+data class LimitDetailRoute(val limitId: Long)
 @Composable
 fun MainScreen() {
     val navController = rememberNavController()
     val bottomNavItems = listOf(Screens.MyUsage, Screens.Limits, Screens.Settings)
+
+    val selectedApps = remember { mutableStateListOf<InstalledApp>() }
+
     Scaffold(modifier = Modifier.fillMaxSize(),
         bottomBar = {
             NavigationBar() {
@@ -131,7 +132,14 @@ fun MainScreen() {
                 )
             }
 
-            composable(Screens.Limits.route) { LimitsScreen() }
+            composable(Screens.Limits.route) { LimitsScreen(
+                onOpenNewLimitClick = {
+                    navController.navigate("newLimit")
+                },
+                onLimitClick = { selectedLimit ->
+                    navController.navigate(LimitDetailRoute(limitId = selectedLimit.id))
+                }
+            ) }
             composable(Screens.Settings.route) { SettingsScreen() }
 
             //
@@ -141,6 +149,38 @@ fun MainScreen() {
                     packageName = args.packageName,
                     dateStr = args.date,
                     onBack = { navController.popBackStack() }
+                )
+            }
+
+            //
+            composable<LimitDetailRoute> { backStackEntry ->
+                val route: LimitDetailRoute = backStackEntry.toRoute()
+                SelectedLimitScreen(
+                    limitId = route.limitId,
+                    onBack = {navController.popBackStack()}
+                )
+            }
+
+            //
+            composable("newLimit") {
+                NewLimitScreen(
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onOpenAppSelector ={
+                        navController.navigate("newLimitAppSelector")
+                    },
+                    selectedApps = selectedApps
+                )
+            }
+
+            //
+            composable("newLimitAppSelector") {
+                NewLimitAppSelector(
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    selectedApps = selectedApps
                 )
             }
         }
