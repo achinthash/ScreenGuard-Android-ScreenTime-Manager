@@ -1,5 +1,6 @@
 package com.achinthas.screencut
 
+import androidx.compose.runtime.LaunchedEffect
 import android.widget.Toast
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -36,6 +37,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material3.Button
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -44,15 +46,21 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.time.LocalTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+
 enum class UsageLimitOption(val title: String) {
     BLOCK_PERMANENT("Block Permanent"),
     BLOCK_SCHEDULE("Block on a schedule"),
@@ -65,7 +73,7 @@ enum class UsageLimitOption(val title: String) {
 fun NewLimitScreen(
     onBackClick : () -> Unit,
     onOpenAppSelector: () -> Unit = {},
-    selectedApps: MutableList<InstalledApp>
+    selectedApps: SnapshotStateList<InstalledApp>
     ) {
 
     val context = LocalContext.current
@@ -91,7 +99,7 @@ fun NewLimitScreen(
     val database = ApplicationDatabase.getDatabase(context)
     val appLimitDao = database.appLimitDao()
 
-    val isFormValid = selectedApps.isNotEmpty() && when (selectedOption) {
+    val hasValidLimitConfig = selectedApps.isNotEmpty() && when (selectedOption) {
         UsageLimitOption.BLOCK_PERMANENT -> true
 
         UsageLimitOption.BLOCK_SCHEDULE ->
@@ -108,6 +116,33 @@ fun NewLimitScreen(
                     variableSessionCooldownDuration.toMillis() > 0
 
         null -> false
+    }
+
+
+    var accessibilityGranted by remember { mutableStateOf(PermissionUtils.isAccessibilityServiceEnabled(context)) }
+    var backgroundAutoStartGranted by remember { mutableStateOf(PermissionUtils.isAutostartConfirmed(context)) }
+
+    val isFormValid = hasValidLimitConfig && accessibilityGranted && backgroundAutoStartGranted
+
+    val scrollState = rememberScrollState()
+
+    LaunchedEffect(hasValidLimitConfig, accessibilityGranted && backgroundAutoStartGranted) {
+        if ((!accessibilityGranted || !backgroundAutoStartGranted) && hasValidLimitConfig) {
+            scrollState.animateScrollTo(scrollState.maxValue)
+        }
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    // Re-check permissions automatically when returning from Android Settings
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                accessibilityGranted = PermissionUtils.isAccessibilityServiceEnabled(context)
+                backgroundAutoStartGranted = PermissionUtils.isAutostartConfirmed(context)
+
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     Scaffold(
@@ -198,10 +233,10 @@ fun NewLimitScreen(
                         }
 
                         Toast.makeText(context, "Limit saved", Toast.LENGTH_SHORT).show()
-                    }
 
-                    selectedApps.clear()
-                    onBackClick()
+                        selectedApps.clear()
+                        onBackClick()
+                    }
                 },
                 enabled = isFormValid,
                 modifier = Modifier
@@ -219,7 +254,8 @@ fun NewLimitScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(horizontal = 8.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(scrollState)
+//                .verticalScroll(rememberScrollState()),
 
             ) {
 
@@ -355,9 +391,184 @@ fun NewLimitScreen(
                 }
 
             }
+
+                // permissions checker
+
+                if ((!accessibilityGranted || !backgroundAutoStartGranted) && hasValidLimitConfig) {
+                    LimitPermissionActionCard(
+                        isAccessibilityEnabled = accessibilityGranted,
+                        isBackgroundAutoStartEnabled = backgroundAutoStartGranted,
+                        modifier = Modifier
+                    )
+
+            }
         }
     }
 }
+
+@Composable
+private fun LimitPermissionActionCard(
+    isAccessibilityEnabled : Boolean,
+    isBackgroundAutoStartEnabled : Boolean,
+    modifier: Modifier = Modifier
+){
+
+    val ctx = LocalContext.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+
+
+
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 12.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.surfaceVariant
+        )
+
+
+        Text(
+            text = "One last step!",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            text = "Grant the following permissions to save your limit.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Surface(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "Accessibility service",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text =  "Lets ScreenCut see which app is open so it can show the block screen at the right moment.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if (isAccessibilityEnabled){
+                    Icon(
+                        imageVector = Icons.Rounded.CheckCircleOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .size(22.dp)
+                    )
+
+                } else {
+                    Button(
+                        onClick = {
+                            PermissionUtils.openAccessibility(ctx)
+                        },
+                        shape = RoundedCornerShape(50),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "Allow",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+
+
+            }
+
+        }
+
+        Surface(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "Background auto start · Recommended",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text =  "Prevents your phone from closing ScreenCut in the background so your app limits keep working.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if(isBackgroundAutoStartEnabled){
+
+                    Icon(
+                        imageVector = Icons.Rounded.CheckCircleOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .size(22.dp)
+                    )
+
+                } else {
+                    Button(
+                        onClick = {
+                            PermissionUtils.openAutoStart(ctx)
+                        },
+                        shape = RoundedCornerShape(50),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "Allow",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+            }
+
+        }
+    }
+
+
+}
+
+
 
 fun DurationValue.toMillis(): Long {
     return (hours * 3_600_000L) + (minutes * 60_000L) + (seconds * 1_000L)
