@@ -57,4 +57,7 @@ interface AppLimitDao {
     @Query("DELETE FROM app_limits WHERE id = :id")
     suspend fun deleteById(id: Long?)
 
+    @Query("SELECT * FROM app_limits WHERE packageName = :pkg AND isEnabled = 1")
+    fun observeEnabledLimitsForPackage(pkg: String): Flow<List<AppLimitEntity>>
+
 }
