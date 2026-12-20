@@ -33,11 +33,71 @@ import kotlinx.serialization.Serializable
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+
+import kotlinx.coroutines.launch
+
+@Composable
+fun AppRoot(onReady: ()-> Unit) {
+
+    val context = LocalContext.current
+
+    val dataStore = remember {
+        DataStoreManager(context.applicationContext)
+    }
+
+    // Read saved onboarding status
+    val onboardingCompleted by
+    dataStore.onboardingCompleted.collectAsState(
+        initial = null
+    )
+
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(onboardingCompleted) {
+        if (onboardingCompleted != null) {
+            onReady()
+        }
+    }
+
+    when (onboardingCompleted) {
+
+        // DataStore is still loading
+        null -> {
+            // Loading screen
+        }
+
+        // First launch
+        false -> {
+            OnboardingScreen(
+                onFinish = {
+                    scope.launch {
+                        dataStore.completeOnboarding()
+                    }
+                }
+            )
+        }
+
+        // Onboarding already completed
+        true -> {
+            MainScreen()
+        }
+    }
+}
 class MainActivity : ComponentActivity() {
+
+    var isAppReady = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
 
         // splash screen implements
-        installSplashScreen()
+        val splashScreen = installSplashScreen()
+
+        splashScreen.setKeepOnScreenCondition{
+            !isAppReady
+        }
 
         super.onCreate(savedInstanceState)
 
@@ -46,7 +106,9 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             ScreenCutTheme {
-                MainScreen()
+                AppRoot( onReady = {
+                    isAppReady = true
+                })
             }
         }
     }
