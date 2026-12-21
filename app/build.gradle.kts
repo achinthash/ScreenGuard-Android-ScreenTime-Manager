@@ -78,4 +78,7 @@ dependencies {
 
     // worker
     implementation("androidx.work:work-runtime-ktx:2.12.0")
+
+    // datastore
+    implementation("androidx.datastore:datastore-preferences:1.1.7")
 }

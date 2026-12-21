@@ -53,7 +53,7 @@ object PermissionUtils {
         }
     }
 
-    fun hasUsageStatsPermission(context: Context): Boolean {
+    fun isUsageStatsPermissionEnabled(context: Context): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
             ?: return false //
 
@@ -94,7 +94,7 @@ object PermissionUtils {
     }
 
 
-    fun isBatteryUnrestricted(ctx: Context): Boolean {
+    fun isBatteryUnrestrictedEnabled(ctx: Context): Boolean {
         val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
         return pm.isIgnoringBatteryOptimizations(ctx.packageName)
     }
