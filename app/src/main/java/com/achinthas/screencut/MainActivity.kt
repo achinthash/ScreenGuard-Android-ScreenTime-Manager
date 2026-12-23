@@ -32,59 +32,32 @@ import com.achinthas.screencut.ui.theme.ScreenCutTheme
 import kotlinx.serialization.Serializable
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
-
-
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
-
+import com.achinthas.screencut.ui.theme.ThemeMode
 import kotlinx.coroutines.launch
 
 @Composable
-fun AppRoot(onReady: ()-> Unit) {
+fun AppRoot(onboardingCompleted: Boolean?,
+            themeMode: ThemeMode,
+            onThemeChange: (ThemeMode) -> Unit,
+            onOnboardingFinish: () -> Unit)
+    {
 
-    val context = LocalContext.current
-
-    val dataStore = remember {
-        DataStoreManager(context.applicationContext)
-    }
-
-    // Read saved onboarding status
-    val onboardingCompleted by
-    dataStore.onboardingCompleted.collectAsState(
-        initial = null
-    )
-
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(onboardingCompleted) {
-        if (onboardingCompleted != null) {
-            onReady()
+        when (onboardingCompleted) {
+            null -> {
+                // Kept covered by splash screen
+            }
+            false -> {
+                OnboardingScreen(onFinish = onOnboardingFinish)
+            }
+            true -> {
+                MainScreen(
+                    themeMode = themeMode,
+                    onThemeChange = onThemeChange
+                )
+            }
         }
-    }
-
-    when (onboardingCompleted) {
-
-        // DataStore is still loading
-        null -> {
-            // Loading screen
-        }
-
-        // First launch
-        false -> {
-            OnboardingScreen(
-                onFinish = {
-                    scope.launch {
-                        dataStore.completeOnboarding()
-                    }
-                }
-            )
-        }
-
-        // Onboarding already completed
-        true -> {
-            MainScreen()
-        }
-    }
 }
 class MainActivity : ComponentActivity() {
 
@@ -105,10 +78,32 @@ class MainActivity : ComponentActivity() {
         scheduleAppUsageWorker(this)
 
         setContent {
-            ScreenCutTheme {
-                AppRoot( onReady = {
+
+            val context = LocalContext.current
+            val dataStore = remember { DataStoreManager(context.applicationContext) }
+            val scope = rememberCoroutineScope()
+
+            val themeMode by dataStore.themeMode.collectAsState(initial = null)
+            val onboardingCompleted by dataStore.onboardingCompleted.collectAsState(initial = null)
+
+            LaunchedEffect(onboardingCompleted, themeMode) {
+                if (onboardingCompleted != null && themeMode != null) {
                     isAppReady = true
-                })
+                }
+            }
+            val currentTheme = themeMode ?: ThemeMode.SYSTEM
+
+            ScreenCutTheme(themeMode = currentTheme) {
+                AppRoot(
+                    onboardingCompleted = onboardingCompleted,
+                    themeMode = currentTheme,
+                    onThemeChange = { newMode ->
+                        scope.launch { dataStore.setThemeMode(newMode) }
+                    },
+                    onOnboardingFinish = {
+                        scope.launch { dataStore.completeOnboarding() }
+                    }
+                )
             }
         }
     }
@@ -142,7 +137,7 @@ data class AppDetailRoute(
 @Serializable
 data class LimitDetailRoute(val limitId: Long)
 @Composable
-fun MainScreen() {
+fun MainScreen(themeMode: ThemeMode, onThemeChange: (ThemeMode) -> Unit) {
     val navController = rememberNavController()
     val bottomNavItems = listOf(Screens.MyUsage, Screens.Limits, Screens.Settings)
 
@@ -202,7 +197,7 @@ fun MainScreen() {
                     navController.navigate(LimitDetailRoute(limitId = selectedLimit.id))
                 }
             ) }
-            composable(Screens.Settings.route) { SettingsScreen() }
+            composable(Screens.Settings.route) { SettingsScreen(themeMode, onThemeChange ) }
 
             //
             composable<AppDetailRoute> { backStackEntry ->

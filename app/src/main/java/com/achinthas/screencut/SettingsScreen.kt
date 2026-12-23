@@ -31,15 +31,34 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
+import com.achinthas.screencut.ui.theme.ThemeMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(themeMode: ThemeMode, onThemeChange: (ThemeMode) -> Unit) {
+//    ThemeMode.entries.forEach { mode ->
+//        Row(verticalAlignment = Alignment.CenterVertically) {
+//            RadioButton(
+//                selected = mode == themeMode,
+//                onClick = { onThemeChange(mode) }
+//            )
+//            Text(mode.name)
+//        }
+//    }
 
-    val currentTheme = ""
+    var showThemeSheet by remember { mutableStateOf(false) }
 
+    val themeLabel = when (themeMode) {
+        ThemeMode.SYSTEM -> "System default"
+        ThemeMode.LIGHT -> "Light"
+        ThemeMode.DARK -> "Dark"
+    }
     Scaffold(
         topBar = {
             TopAppBar(title = { Text("Settings") })
@@ -59,8 +78,8 @@ fun SettingsScreen() {
                     SettingsItem(
                         icon = Icons.Rounded.Palette,
                         title = "Theme",
-                        subtitle = currentTheme,
-                        onClick = {}
+                        subtitle = themeLabel,
+                        onClick = {showThemeSheet = true}
                     )
                     SettingsDivider()
                     SettingsItem(
@@ -82,6 +101,14 @@ fun SettingsScreen() {
 
         }
 
+    }
+
+    if (showThemeSheet) {
+        ThemeBottomSheet(
+            currentTheme = themeMode,
+            onThemeSelected = onThemeChange,
+            onDismiss = { showThemeSheet = false }
+        )
     }
 }
 
@@ -107,6 +134,8 @@ private fun SettingsSection(
             Column(content = content)
         }
     }
+
+
 }
 
 
@@ -175,6 +204,8 @@ private fun SettingsItem(
             )
         }
     }
+
+
 }
 
 
@@ -187,10 +218,3 @@ private fun SettingsDivider() {
     )
 }
 
-@Preview(showBackground = true)
-@Composable
-private fun SettingsScreenPreview() {
-    MaterialTheme {
-        SettingsScreen()
-    }
-}
